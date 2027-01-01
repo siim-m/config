@@ -159,16 +159,15 @@ function scheduleBound(reader: ScheduleReader, expression: ESTree.Expression): B
 	}
 }
 
-/** The bounds of the schedules in an array literal, or null when an element is a spread or a hole. */
+/**
+ * The bounds of the schedules in an inline array, or null for anything else. A spread is one unknown element. An
+ * array behind a binding isn't read, since it may have changed since.
+ */
 function elementBounds(reader: ScheduleReader, expression: ESTree.Expression): readonly Bound[] | null {
-	const array = resolveConst(reader.sourceCode, expression);
+	const array = unwrapExpression(expression);
 	if (array.type !== "ArrayExpression" || array.elements.length === 0) return null;
-	const bounds: Bound[] = [];
-	for (const element of array.elements) {
-		if (element === null || element.type === "SpreadElement") return null;
-		bounds.push(scheduleBound(reader, element));
-	}
-	return bounds;
+	return array.elements.map((element) =>
+		element === null || element.type === "SpreadElement" ? "unknown" : scheduleBound(reader, element));
 }
 
 function readScheduleBound(reader: ScheduleReader, node: ESTree.Expression): Bound {

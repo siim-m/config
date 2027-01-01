@@ -53,18 +53,19 @@ Copied, with their tests, from [K-Mistele/anti-slop](https://github.com/K-Mistel
   separate rule names as commas do.
 - `effect/rules/no-unbounded-retry.ts`, ported there from cevr/effect-oxlint (MIT, which ships no
   copyright notice). Changed:
-  - reads Effect 4's array form `Schedule.max([a, b])` and `Schedule.min([a, b])`;
+  - reads Effect 4's array form `Schedule.max([a, b])` and `Schedule.min([a, b])`, with a spread as
+    one unknown schedule (sent to the fork as K-Mistele/anti-slop#41);
   - reads a schedule defined in terms of itself, a destructured binding, or a schedule passed
     through a combinator it doesn't know, such as `Schedule.while`, as unknown;
   - treats `times: undefined` as no limit, and reports options with no `schedule` and no `times`,
     which retry on `Schedule.forever`;
   - reads `Schedule.concatResult` like `concat`;
   - says "no limit on attempts or time" rather than "never gives up".
-- `effect/rules/require-cause-when-narrowing.ts`. Changed: a data-first source built with
-  `.pipe(Effect.tapError(...))` counts as logged; neither a yielded value bound to a name, such as
-  `const ref = yield* Ref.make(0)`, nor the `make` of an Effect value module, such as
-  `Ref.make(0)` or `Queue.make()`, is a constructed error; and the message names `A.B` for
-  `new A.B(...)`.
+- `effect/rules/require-cause-when-narrowing.ts`. Changed: a tap anywhere in the pipes of a
+  data-first source counts as logged (sent to the fork as K-Mistele/anti-slop#42); neither a yielded
+  value bound to a name, such as `const ref = yield* Ref.make(0)`, nor the `make` of an Effect value
+  module, such as `Ref.make(0)` or `Queue.make()`, is a constructed error; and the message names
+  `A.B` for `new A.B(...)`.
 - `effect/rules/throw-in-effect-gen.ts`, ported there from mpsuesser/enfect (MIT, notice in
   `effect/LICENSE-enfect`).
 - `effect/shared/effect-modules.ts`, which these rules and `no-ordie` share. `serviceClass` and a few

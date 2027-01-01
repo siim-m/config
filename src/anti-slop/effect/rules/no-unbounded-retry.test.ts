@@ -53,6 +53,13 @@ tester.run("anti-slop-effect/no-unbounded-retry", noUnboundedRetryRule, {
 		const answer = ask(prompt).pipe(Effect.retry(schedule));`,
 		`${imports}
 		const answer = ask(prompt).pipe(Effect.retry(Schedule.min([...schedules])));`,
+		`${imports}
+		const answer = ask(prompt).pipe(Effect.retry(Schedule.max([Schedule.spaced("1 second"), ...limits])));`,
+		// An array behind a binding may have changed since.
+		`${imports}
+		const schedules = [Schedule.spaced("1 second")];
+		schedules.push(Schedule.recurs(3));
+		const answer = ask(prompt).pipe(Effect.retry(Schedule.max(schedules)));`,
 		// A destructured policy is one part of its initializer.
 		`${imports}
 		const { retryPolicy } = { retryPolicy: { times: 3 } };
@@ -170,6 +177,12 @@ tester.run("anti-slop-effect/no-unbounded-retry", noUnboundedRetryRule, {
 		{
 			code: `${imports}
 			const answer = ask(prompt).pipe(Effect.retry(Schedule.max([Schedule.spaced("1 second"), Schedule.exponential("1 second")])));`,
+			errors: unbounded,
+		},
+		// One schedule that never stops is enough for `min`, whatever a spread adds.
+		{
+			code: `${imports}
+			const answer = ask(prompt).pipe(Effect.retry(Schedule.min([Schedule.forever, ...others])));`,
 			errors: unbounded,
 		},
 		{
