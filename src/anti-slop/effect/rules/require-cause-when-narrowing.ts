@@ -1,5 +1,5 @@
-// Changed from the fork: a data-first source built with `.pipe(Effect.tapError(...))` counts as logged, and a
-// yielded value bound to a name, such as `const ref = yield* Ref.make(0)`, or the `make` of an Effect value module,
+// Changed from the fork: a tap anywhere in the pipes of a data-first source counts as logged, and a yielded
+// value bound to a name, such as `const ref = yield* Ref.make(0)`, or the `make` of an Effect value module,
 // such as `Ref.make(0)`, is not a constructed error.
 import { defineRule } from "@oxlint/plugins";
 
@@ -12,6 +12,7 @@ import {
 	keyName,
 	moduleCallName,
 	moduleMemberName,
+	pipeReceiver,
 	precedingSteps,
 	returnedExpressions,
 	unwrapNode,
@@ -211,16 +212,16 @@ function constructedErrors(
 	return [...new Set(found)];
 }
 
-/** The steps that build a data-first source: the steps of `source.pipe(...)` or `pipe(source, ...)`, or the source itself. */
+/** A data-first source, or the steps of the `x.pipe(...)` and `pipe(x, ...)` calls that built it. */
 function sourceSteps(source: ESTree.Node): readonly ESTree.Node[] {
 	const expression = unwrapNode(source);
 	if (expression.type !== "CallExpression") return [expression];
+	const receiver = pipeReceiver(expression);
+	if (receiver !== null) return [...sourceSteps(receiver), ...expression.arguments];
 	const callee = unwrapNode(expression.callee);
-	if (callee.type === "MemberExpression" && !callee.computed && callee.property.type === "Identifier" && callee.property.name === "pipe") {
-		return [expression, ...expression.arguments];
-	}
-	if (callee.type === "Identifier" && callee.name === "pipe") return [expression, ...expression.arguments.slice(1)];
-	return [expression];
+	const [first, ...rest] = expression.arguments;
+	if (first === undefined || callee.type !== "Identifier" || callee.name !== "pipe") return [expression];
+	return [...sourceSteps(first), ...rest];
 }
 
 /** Whether `node` is a call of a tap operator, or the operator itself. */
